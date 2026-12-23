@@ -1,0 +1,13 @@
+Question,Measure,Answer
+Q1,Delivered orders after cleaning,"316,981"
+Q2,Net GMV by city since launch,"Bengaluru: Rs 32,123,771.74; Mumbai: Rs 29,164,027.49; Gurugram: Rs 17,017,372.66; Hyderabad: Rs 16,815,852.52"
+Q3,Night share since launch,16.89%
+Q4,Average order value,Night Rs 475.08; Day Rs 575.30
+Q5,On-time percentage,Night 80.31%; Day 66.58%
+Q6,Contribution margin per order,Night Rs -24.36; Day Rs 94.88
+Q7,Most negative night margin city,Hyderabad Rs -54.67
+Q8,Night repeat rate,85.72%
+Q9,Refund rate,Night 2.72%; Day 1.81%
+Q10,Duplicate rows removed,"3,702"
+Q11,Raw UTC rows,"102,224"
+Q12,Experiment night orders per assigned user,Free delivery 0.7467; Control 0.6501; Lift 14.85%

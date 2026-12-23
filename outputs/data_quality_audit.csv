@@ -1,0 +1,7 @@
+Issue,Rows affected,Fix
+Duplicate order rows,3702,Kept one row per order_id
+City spellings,102359,Changed 13 spellings to 4 standard cities
+UTC timestamps,102224,Converted legacy_pos time to IST
+Test orders,900,Removed unique test orders after deduplication
+Refund rows,10005,Attached refund amount to the original delivered order
+Cancelled rows,8661,Excluded from delivered-order analysis

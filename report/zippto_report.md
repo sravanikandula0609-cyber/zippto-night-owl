@@ -145,6 +145,28 @@ I used a small summary file for the dashboard instead of uploading the full raw 
 - For the experiment, I compared margin before fixed store cost because the store cost is common for both groups.
 
 These assumptions can change the exact margin a little, but they do not change my main answer because night margin is negative in every city and free delivery also reduced margin.
+## Bonus checks
+
+### Day halo
+
+I checked whether night users also ordered more in the day. They did not. Night users made **3.44 day orders per user**, and non-night users also made **3.44 day orders per user**. The p-value was **0.9602**, so I cannot say there is a day halo.
+
+I also checked the experiment. Free-delivery users increased by only **0.0392 day orders per user** more than control users, with p = **0.1252**. This is also not clear proof of extra day orders.
+
+### Four-week night-order forecast
+
+Weekly night orders were 3,946, 3,766, 3,791, 3,560, 3,538, 3,637, 3,567 and 3,538. The simple trend is about **51.6 fewer night orders per week**.
+
+| Week starting | Forecast night orders | 95% range | Expected margin |
+|---|---:|---:|---:|
+| 23 Nov 2026 | 3,436 | 3,162 to 3,710 | -Rs 83,701 |
+| 30 Nov 2026 | 3,384 | 3,091 to 3,678 | -Rs 82,434 |
+| 7 Dec 2026 | 3,332 | 3,017 to 3,648 | -Rs 81,168 |
+| 14 Dec 2026 | 3,281 | 2,942 to 3,620 | -Rs 79,925 |
+
+![Night orders forecast](../outputs/bonus_forecast.png)
+
+The range is wide because I only have 8 weekly totals, so I should not treat this forecast as exact. Still, at the current margin of **-Rs 24.36 per night order**, the forecast orders would lose money every week. This does not change my recommendation.
 
 ## My final recommendation
 

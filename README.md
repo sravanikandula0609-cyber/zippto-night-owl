@@ -62,6 +62,14 @@ Run the dashboard: `streamlit run dashboard/app.py`
 ## Data note
 
 The raw data files are not uploaded to GitHub. The dashboard uses `outputs/dashboard_data.csv`, a small summary file created from the cleaned since-launch orders. It has **384 rows** and **173,726 orders**, matching the notebook total.
+## Bonus checks
+
+I also checked for a day halo and made a simple four-week night-order forecast.
+
+- Night users and non-night users both made **3.44 day orders per user**, so I did not find a clear day halo.
+- Night orders are falling by about **51.6 orders per week**. The forecast is **3,436 orders** in the week starting 23 Nov 2026 and **3,281 orders** in the week starting 14 Dec 2026.
+- At **-Rs 24.36 margin per night order**, these forecast orders would still lose money.
+- Bonus files: `outputs/bonus_day_halo.csv`, `outputs/bonus_forecast.csv` and `outputs/bonus_forecast.png`.
 
 ## Final recommendation
 

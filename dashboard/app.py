@@ -48,7 +48,60 @@ def load_data():
     return data
 
 
-data = load_data()
+data=load_data()
+# Make the filter bar light and easy to read.
+st.markdown(
+    """
+    <style>
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #EEF2FF, #F8FAFC);
+        border-right: 2px solid #C7D2FE;
+    }
+    section[data-testid="stSidebar"] h2,
+    section[data-testid="stSidebar"] label,
+    section[data-testid="stSidebar"] p {
+        color: #172554 !important;
+        font-weight: 600;
+    }
+    section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
+        background-color: white;
+        border-radius: 12px;
+        border: 1px solid #A5B4FC;
+        box-shadow: 0 2px 8px rgba(99, 102, 241, 0.12);
+    }
+.stMultiSelect [data-baseweb="tag"],
+    [data-testid="stMultiSelectTagsContainer"] [data-tag] {
+        background-color: #E0E7FF !important;
+        color: #312E81 !important;
+        border-radius: 12px;
+    }
+    .stMultiSelect [data-baseweb="tag"] *,
+    [data-testid="stMultiSelectTagsContainer"] [data-tag] * {
+        color: #312E81 !important;
+        fill: #312E81 !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stButtonGroup"] button {
+        background-color: #E5E7EB !important;
+        color: #374151 !important;
+        border: 1px solid #D1D5DB !important;
+        border-radius: 999px !important;
+        font-weight: 600 !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stButtonGroup"] button[aria-pressed="true"],
+    section[data-testid="stSidebar"] [data-testid="stButtonGroup"] button[aria-checked="true"],
+    section[data-testid="stSidebar"] button[kind="pillsActive"] {
+        background-color: #6D28D9 !important;
+        color: white !important;
+        border-color: #6D28D9 !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stButtonGroup"] button[aria-pressed="true"] *,
+    section[data-testid="stSidebar"] button[kind="pillsActive"] * {
+        color: white !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 st.title("Zippto Night Owl")
 st.caption(
@@ -83,26 +136,31 @@ with answer_right:
 st.write("")
 
 st.sidebar.header("Filters")
+st.sidebar.caption("Selected = purple. Not selected = grey.")
 
 cities = sorted(data["city_clean"].unique())
-selected_cities = st.sidebar.multiselect("City", cities, default=cities)
+selected_cities = st.sidebar.pills(
+    "City", cities, default=cities, selection_mode="multi"
+)
 
 hour_bands = ["00-04", "04-08", "08-12", "12-16", "16-20", "20-24"]
-selected_hours = st.sidebar.multiselect(
-    "Hour band", hour_bands, default=hour_bands
+selected_hours = st.sidebar.pills(
+    "Hour band", hour_bands, default=hour_bands, selection_mode="multi"
 )
 
 weeks = sorted(data["week"].unique())
-selected_weeks = st.sidebar.multiselect("Week starting", weeks, default=weeks)
+selected_weeks = st.sidebar.pills(
+    "Week starting", weeks, default=weeks, selection_mode="multi"
+)
 
 groups = sorted(data["experiment_group"].unique())
-selected_groups = st.sidebar.multiselect(
-    "Experiment group", groups, default=groups
+selected_groups = st.sidebar.pills(
+    "Experiment group", groups, default=groups, selection_mode="multi"
 )
 
 periods = ["Night", "Day"]
-selected_periods = st.sidebar.multiselect(
-    "Night or day", periods, default=periods
+selected_periods = st.sidebar.pills(
+    "Night or day", periods, default=periods, selection_mode="multi"
 )
 
 filtered = data[

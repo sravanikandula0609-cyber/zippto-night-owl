@@ -128,8 +128,7 @@ I made a Streamlit dashboard so the result can be checked with filters:
 
 https://zippto-night-owl-sravani.streamlit.app/
 
-The dashboard has filters for city, hour band, week, experiment group and night/day. It shows orders, AOV, net GMV, margin per order before fixed store cost, on-time percentage, refund rate, weekly trend, city margin, hour-band orders, experiment table and a drill-down table. The filtered data can also be downloaded as CSV.
-
+The dashboard has filters for city, hour band, week, experiment group and night/day. All filter options stay visible as chips: selected options are purple and not-selected options are grey. It shows orders, AOV, net GMV, margin per order before fixed store cost, on-time percentage, refund rate, weekly trend, city margin and hour-band orders. The experiment is shown in one graph: bars show night orders, the black line shows margin/order before store cost, and hover shows AOV and refund rate. The drill-down has a city-share donut and separate city bars for each hour band with a black margin/order line; hover shows the exact values. The filtered data can also be downloaded as CSV.
 I used a small summary file for the dashboard instead of uploading the full raw data to GitHub. The summary has **384 rows** and **173,726 orders**, which matches the since-launch delivered orders.
 
 ## Assumptions I used

@@ -311,64 +311,86 @@ else:
     experiment["refund_pct"] = experiment["refunds"] / experiment["gmv"] * 100
     experiment["group_name"] = experiment["experiment_group"].map(GROUP_NAMES)
 
-    exp_left, exp_right = st.columns(2)
-    with exp_left:
-        fig_exp_orders = px.bar(
-            experiment,
-            x="group_name",
-            y="orders",
-            color="experiment_group",
-            color_discrete_map=GROUP_COLOURS,
-            text_auto=",",
-            title="Night orders by group",
-            labels={"group_name": "", "orders": "Night orders"},
-        )
-        fig_exp_orders.update_layout(showlegend=False)
-        fig_exp_orders.update_traces(textposition="outside")
-        st.plotly_chart(clean_chart(fig_exp_orders, 330), width="stretch")
+    experiment = experiment.sort_values("experiment_group", ascending=False)
 
-    with exp_right:
-        fig_exp_margin = px.bar(
-            experiment,
-            x="group_name",
-            y="margin_per_order",
-            color="experiment_group",
-            color_discrete_map=GROUP_COLOURS,
-            text_auto=".2f",
-            title="Margin/order before store cost",
-            labels={"group_name": "", "margin_per_order": "Rs per order"},
-        )
-        fig_exp_margin.update_layout(showlegend=False)
-        fig_exp_margin.update_traces(textposition="outside")
-        st.plotly_chart(clean_chart(fig_exp_margin, 330), width="stretch")
-
-    experiment = experiment.rename(
-        columns={
-            "group_name": "Group",
+    fig_experiment = px.bar(
+        experiment,
+        x="group_name",
+        y="orders",
+        color="experiment_group",
+        color_discrete_map=GROUP_COLOURS,
+        text="orders",
+        hover_data={
+            "experiment_group": False,
+            "orders": ":,",
+            "margin_per_order": ":.2f",
+            "aov": ":.2f",
+            "refund_pct": ":.2f",
+        },
+        labels={
+            "group_name": "",
             "orders": "Night orders",
-            "aov": "AOV (Rs)",
             "margin_per_order": "Margin/order before store cost (Rs)",
+            "aov": "AOV (Rs)",
             "refund_pct": "Refund rate (%)",
-        }
+        },
+        title="Free delivery: orders up, margin down",
     )
-    st.dataframe(
-        experiment[
-            [
-                "Group",
-                "Night orders",
-                "AOV (Rs)",
-                "Margin/order before store cost (Rs)",
-                "Refund rate (%)",
-            ]
-        ].round(2),
-        width="stretch",
-        hide_index=True,
+    fig_experiment.update_traces(
+        texttemplate="%{text:,}",
+        textposition="inside",
+        width=0.32,
+        showlegend=False,
+        )
+
+    margin_line = px.line(
+        experiment,
+        x="group_name",
+        y="margin_per_order",
+        text="margin_per_order",
     )
-    st.write(
-        "In the full experiment, free delivery gave 14.85% more night orders "
-        "per assigned user, but margin before store cost fell by Rs 12.73 "
-        "per assigned user and the lift faded to almost 0% by week 8."
+    margin_line.update_traces(
+        line=dict(color="#111827", width=3),
+        marker=dict(color="#111827", size=10),
+        texttemplate="Rs %{text:.2f}",
+        textposition="top center",
+        name="Margin/order",
     )
+    fig_experiment.add_trace(margin_line.data[0])
+    fig_experiment.data[-1].yaxis = "y2"
+    fig_experiment.data[0].name = "Night orders"
+    fig_experiment.data[0].showlegend = True
+    fig_experiment.data[1].showlegend = False
+    fig_experiment.data[-1].showlegend = True
+
+    fig_experiment.update_layout(
+        bargap=0.45,
+        legend=dict(orientation="h", y=-0.18, x=0, title=None),
+        margin=dict(l=20, r=20, t=60, b=80),
+        xaxis=dict(
+            type="category",
+            categoryorder="array",
+            categoryarray=["Control", "Free delivery"],
+        ),
+        yaxis=dict(
+            title="Night orders",
+            range=[0, experiment["orders"].max() * 1.28],
+        ),
+        yaxis2=dict(
+            title="Margin/order before store cost (Rs)",
+            overlaying="y",
+            side="right",
+            range=[0, experiment["margin_per_order"].max() * 1.45],
+            showgrid=False,
+        ),
+    )
+st.plotly_chart(clean_chart(fig_experiment, 420), width="stretch")
+st.caption("Hover on a bar for AOV and refund rate.")
+st.write(
+    "In the full experiment, free delivery gave 14.85% more night orders "
+    "per assigned user, but margin before store cost fell by Rs 12.73 "
+    "per assigned user and the lift faded to almost 0% by week 8."
+)
 
 # Drill-down table
 st.subheader("Drill-down: city and hour band")
@@ -410,36 +432,104 @@ fig_city_orders.update_traces(
     textinfo="label+percent", textfont_size=14
 )
 st.plotly_chart(clean_chart(fig_city_orders, 380), width="stretch")
-st.write("Exact drill-down numbers are in the table below.")
-drilldown = drilldown.rename(
-    columns={
-        "city_clean": "City",
+# Stacked bars show city orders split by hour band.
+hour_colours = {
+    "00-04": "#312E81",
+    "04-08": "#38BDF8",
+    "08-12": "#22C55E",
+    "12-16": "#F59E0B",
+    "16-20": "#EC4899",
+    "20-24": "#8B5CF6",
+}
+drilldown_city_colours = {
+    "Bengaluru": "#7C3AED",
+    "Gurugram": "#06B6D4",
+    "Hyderabad": "#84CC16",
+    "Mumbai": "#F43F5E",
+}
+
+hour_margin = (
+    drilldown.groupby("hour_band", as_index=False)
+    .agg(
+        orders=("orders", "sum"),
+        margin_before_store=("margin_before_store", "sum"),
+    )
+)
+hour_margin["margin_per_order"] = (
+    hour_margin["margin_before_store"] / hour_margin["orders"]
+)
+
+fig_drilldown = px.bar(
+    drilldown,
+    x="hour_band",
+    y="orders",
+    color="city_clean",
+    barmode="group",
+    color_discrete_map=drilldown_city_colours,
+    category_orders={
+        "hour_band": ["00-04", "04-08", "08-12", "12-16", "16-20", "20-24"],
+        "city_clean": ["Bengaluru", "Gurugram", "Hyderabad", "Mumbai"],
+    },
+    hover_data={
+        "period": True,
+        "aov": ":.2f",
+        "margin_per_order": ":.2f",
+        "on_time_pct": ":.2f",
+        "refund_pct": ":.2f",
+    },
+    labels={
         "hour_band": "Hour band",
-        "period": "Night/Day",
         "orders": "Orders",
-        "net_gmv": "Net GMV (Rs)",
+        "city_clean": "City",
+        "period": "Night/Day",
         "aov": "AOV (Rs)",
         "margin_per_order": "Margin/order before store cost (Rs)",
         "on_time_pct": "On-time (%)",
         "refund_pct": "Refund rate (%)",
-    }
+    },
+    title="Orders by hour band and city + margin/order",
 )
-st.dataframe(
-    drilldown[
-        [
-            "City",
-            "Hour band",
-            "Night/Day",
-            "Orders",
-            "Net GMV (Rs)",
-            "AOV (Rs)",
-            "Margin/order before store cost (Rs)",
-            "On-time (%)",
-            "Refund rate (%)",
-        ]
-    ].round(2),
-    width="stretch",
-    hide_index=True,
+
+margin_line = px.line(
+    hour_margin,
+    x="hour_band",
+    y="margin_per_order",
+    markers=True,
+    text="margin_per_order",
+)
+margin_line.update_traces(
+    name="Margin/order before store cost",
+    line=dict(color="#111827", width=3),
+    marker=dict(color="#111827", size=8),
+    texttemplate="%{text:.0f}",
+    textposition="top center",
+)
+fig_drilldown.add_trace(margin_line.data[0])
+fig_drilldown.data[-1].yaxis = "y2"
+
+fig_drilldown.update_layout(
+    bargap=0.25,
+    bargroupgap=0.08,
+    legend=dict(orientation="h", y=-0.22, x=0, title=None),
+    margin=dict(l=20, r=20, t=50, b=90),
+    xaxis=dict(
+        type="category",
+        categoryorder="array",
+        categoryarray=["00-04", "04-08", "08-12", "12-16", "16-20", "20-24"],
+    ),
+    yaxis=dict(title="Orders"),
+    yaxis2=dict(
+        title="Margin/order before store cost (Rs)",
+        overlaying="y",
+        side="right",
+        range=[0, 115],
+        showgrid=False,
+    ),
+)
+st.plotly_chart(clean_chart(fig_drilldown, 420), width="stretch")
+st.caption(
+    "Separate bars show city orders. Black line shows margin/order "
+    "before fixed store cost. Hover for exact values."
 )
 
 st.download_button(

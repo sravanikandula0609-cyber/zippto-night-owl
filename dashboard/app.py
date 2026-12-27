@@ -10,6 +10,36 @@ DATA_FILE = ROOT / "outputs" / "dashboard_data.csv"
 
 st.set_page_config(page_title="Zippto Night Owl", layout="wide")
 
+# One colour for each city, so the same city looks the same in every chart.
+CITY_COLOURS = {
+    "Bengaluru": "#6C3CE9",
+    "Gurugram": "#00A6A6",
+    "Hyderabad": "#F97316",
+    "Mumbai": "#2563EB",
+}
+
+# Night is dark purple and day is amber in every chart.
+PERIOD_COLOURS = {"Night": "#312E81", "Day": "#F59E0B"}
+
+GROUP_COLOURS = {"free_delivery": "#EC4899", "control": "#64748B"}
+GROUP_NAMES = {"free_delivery": "Free delivery", "control": "Control"}
+
+
+def clean_chart(fig, height=360):
+    """Keep every chart simple: white background and no extra grid lines."""
+    fig.update_layout(
+        height=height,
+        margin=dict(l=20, r=20, t=55, b=20),
+        paper_bgcolor="white",
+        plot_bgcolor="white",
+        legend_title_text="",
+        title_font=dict(size=19, color="#172554"),
+        font=dict(color="#334155"),
+    )
+    fig.update_xaxes(showgrid=False)
+    fig.update_yaxes(gridcolor="#E2E8F0")
+    return fig
+
 
 @st.cache_data
 def load_data():
@@ -21,14 +51,36 @@ def load_data():
 data = load_data()
 
 st.title("Zippto Night Owl")
-st.write(
+st.caption(
     "Are late-night orders making or losing money? "
     "Use the filters to check city, hour band, week and experiment group."
 )
-st.info(
-    "Main answer: night margin is -Rs 24.36 per order after fixed store cost, "
-    "while day margin is +Rs 94.88 per order."
-)
+
+# Show the main answer first, before the detailed charts.
+answer_left, answer_right = st.columns(2)
+with answer_left:
+    st.markdown(
+        """
+        <div style="background:#DC2626;border-radius:16px;padding:20px;color:white">
+          <div style="font-size:15px;font-weight:600">NIGHT ORDERS LOSE MONEY</div>
+          <div style="font-size:38px;font-weight:800">-Rs 24.36 / order</div>
+          <div>After fixed store cost</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with answer_right:
+    st.markdown(
+        """
+        <div style="background:#059669;border-radius:16px;padding:20px;color:white">
+          <div style="font-size:15px;font-weight:600">DAY ORDERS MAKE MONEY</div>
+          <div style="font-size:38px;font-weight:800">+Rs 94.88 / order</div>
+          <div>Day margin per order</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+st.write("")
 
 st.sidebar.header("Filters")
 
@@ -76,12 +128,32 @@ on_time_pct = (
 )
 refund_pct = filtered["refunds"].sum() / total_gmv * 100
 
-col1, col2, col3, col4, col5 = st.columns(5)
-col1.metric("Orders", f"{total_orders:,}")
-col2.metric("AOV", f"Rs {aov:,.2f}")
-col3.metric("Net GMV", f"Rs {total_net_gmv / 10000000:.2f} crore")
-col4.metric("Margin/order*", f"Rs {margin_per_order:,.2f}")
-col5.metric("On-time", f"{on_time_pct:.2f}%")
+kpi_tiles = [
+    ("ORDERS", f"{total_orders:,}", "#2563EB"),
+    ("AOV", f"Rs {aov:,.2f}", "#7C3AED"),
+    ("NET GMV", f"Rs {total_net_gmv / 10000000:.2f} crore", "#059669"),
+    (
+        "MARGIN / ORDER*",
+        f"Rs {margin_per_order:,.2f}",
+        "#EA580C",
+    ),
+    ("ON-TIME", f"{on_time_pct:.2f}%", "#0891B2"),
+]
+
+for column, (label, value, colour) in zip(st.columns(5), kpi_tiles):
+    with column:
+        st.markdown(
+            f"""
+            <div style="background:{colour};border-radius:14px;
+                        padding:16px 12px;color:white;min-height:104px">
+              <div style="font-size:13px;font-weight:700">{label}</div>
+              <div style="font-size:25px;font-weight:800;margin-top:8px">
+                {value}
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
 st.caption(
     "*Margin/order here is before fixed night store cost. "
@@ -99,11 +171,13 @@ fig_weekly = px.line(
     x="week_start",
     y="orders",
     color="period",
+    color_discrete_map=PERIOD_COLOURS,
     markers=True,
     title="Orders by week: night vs day",
     labels={"week_start": "Week starting", "orders": "Orders", "period": ""},
 )
-st.plotly_chart(fig_weekly, width="stretch")
+fig_weekly.update_traces(line=dict(width=4), marker=dict(size=9))
+st.plotly_chart(clean_chart(fig_weekly), width="stretch")
 
 # City margin chart
 city = (
@@ -118,29 +192,43 @@ fig_city = px.bar(
     city.sort_values("margin_per_order"),
     x="city_clean",
     y="margin_per_order",
+    color="city_clean",
+    color_discrete_map=CITY_COLOURS,
+    text_auto=".2f",
     title="Margin per order by city (before fixed store cost)",
-    labels={"city_clean": "City", "margin_per_order": "Rs per order"},
+    labels={
+        "city_clean": "City",
+        "margin_per_order": "Rs per order",
+    },
 )
-st.plotly_chart(fig_city, width="stretch")
+fig_city.update_layout(showlegend=False)
+fig_city.update_traces(textposition="outside")
+st.plotly_chart(clean_chart(fig_city), width="stretch")
 
-# Hour-band chart
+# Hour-band graph: one line for night and one line for day.
 hourly = (
-    filtered.groupby("hour_band", as_index=False)["orders"]
+    filtered.groupby(["hour_band", "period"], as_index=False)["orders"]
     .sum()
 )
 hourly["hour_band"] = pd.Categorical(
     hourly["hour_band"], categories=hour_bands, ordered=True
 )
-hourly = hourly.sort_values("hour_band")
-fig_hour = px.bar(
+hourly = hourly.sort_values(["hour_band", "period"])
+fig_hour = px.line(
     hourly,
     x="hour_band",
     y="orders",
-    title="Orders by hour band",
-    labels={"hour_band": "Hour band", "orders": "Orders"},
+    color="period",
+    color_discrete_map=PERIOD_COLOURS,
+    markers=True,
+    title="Orders by hour band: night vs day",
+    labels={"hour_band": "Hour band", "orders": "Orders", "period": ""},
 )
-fig_hour.update_xaxes(type="category", categoryorder="array", categoryarray=hour_bands)
-st.plotly_chart(fig_hour, width="stretch")
+fig_hour.update_traces(line=dict(width=4), marker=dict(size=9))
+fig_hour.update_xaxes(
+    type="category", categoryorder="array", categoryarray=hour_bands
+)
+st.plotly_chart(clean_chart(fig_hour), width="stretch")
 
 # Experiment view for night orders in the selected filters
 st.subheader("Free-delivery experiment: night orders")
@@ -163,9 +251,42 @@ else:
         experiment["margin_before_store"] / experiment["orders"]
     )
     experiment["refund_pct"] = experiment["refunds"] / experiment["gmv"] * 100
+    experiment["group_name"] = experiment["experiment_group"].map(GROUP_NAMES)
+
+    exp_left, exp_right = st.columns(2)
+    with exp_left:
+        fig_exp_orders = px.bar(
+            experiment,
+            x="group_name",
+            y="orders",
+            color="experiment_group",
+            color_discrete_map=GROUP_COLOURS,
+            text_auto=",",
+            title="Night orders by group",
+            labels={"group_name": "", "orders": "Night orders"},
+        )
+        fig_exp_orders.update_layout(showlegend=False)
+        fig_exp_orders.update_traces(textposition="outside")
+        st.plotly_chart(clean_chart(fig_exp_orders, 330), width="stretch")
+
+    with exp_right:
+        fig_exp_margin = px.bar(
+            experiment,
+            x="group_name",
+            y="margin_per_order",
+            color="experiment_group",
+            color_discrete_map=GROUP_COLOURS,
+            text_auto=".2f",
+            title="Margin/order before store cost",
+            labels={"group_name": "", "margin_per_order": "Rs per order"},
+        )
+        fig_exp_margin.update_layout(showlegend=False)
+        fig_exp_margin.update_traces(textposition="outside")
+        st.plotly_chart(clean_chart(fig_exp_margin, 330), width="stretch")
+
     experiment = experiment.rename(
         columns={
-            "experiment_group": "Group",
+            "group_name": "Group",
             "orders": "Night orders",
             "aov": "AOV (Rs)",
             "margin_per_order": "Margin/order before store cost (Rs)",
@@ -213,6 +334,25 @@ drilldown["on_time_pct"] = (
     drilldown["on_time_orders"] / drilldown["orders_with_time"] * 100
 )
 drilldown["refund_pct"] = drilldown["refunds"] / drilldown["gmv"] * 100
+
+# Donut chart shows each city's share of orders quickly.
+city_orders = (
+    drilldown.groupby("city_clean", as_index=False)["orders"].sum()
+)
+fig_city_orders = px.pie(
+    city_orders,
+    names="city_clean",
+    values="orders",
+    color="city_clean",
+    color_discrete_map=CITY_COLOURS,
+    hole=0.45,
+    title="Share of orders by city",
+)
+fig_city_orders.update_traces(
+    textinfo="label+percent", textfont_size=14
+)
+st.plotly_chart(clean_chart(fig_city_orders, 380), width="stretch")
+st.write("Exact drill-down numbers are in the table below.")
 drilldown = drilldown.rename(
     columns={
         "city_clean": "City",
